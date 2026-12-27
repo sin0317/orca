@@ -51,6 +51,8 @@ export class TelegramRouter {
       onChatMigrated?: (oldId: string, newId: string) => void
       now?: () => number
       onUnaskedMessage?: (heard: TelegramUnaskedMessage) => Promise<void>
+      /** Whether a chat on this host answers the conversation. */
+      hasChat?: (externalId: string) => boolean
     }
   ) {
     this.admission = new LocalConnectorAdmission('telegram', { now: deps.now })
@@ -201,12 +203,15 @@ export class TelegramRouter {
         : undefined
     const isTopic = topicId !== undefined
     const reply = getRealReply(msg)
-    const bound =
+    const tracked =
       isTopic && topicId !== undefined
         ? this.deps.stateStore.findThreadByTopic(botId, msg.chat.id, topicId)
         : reply
           ? this.deps.stateStore.findThreadByReply(botId, msg.chat.id, reply.message_id)
           : null
+    // A run that failed to start leaves its thread to people.
+    const bound =
+      tracked?.openedByRun && !this.deps.hasChat?.(tracked.conversationId) ? null : tracked
     // A paused bot keeps nothing, so no paused message reaches a later request's context.
     if (!bot.paused) {
       this.deps.recentContext.pushMessage(botId, topicId, msg, author, bound?.rootMessageId)
@@ -241,7 +246,7 @@ export class TelegramRouter {
       if (decision.kind === 'ignore' && decision.muted && bound?.kind === 'chain') {
         await this.deps.stateStore.addMessageToThread(botId, bound.conversationId, g.itemIds, now)
       }
-      if (decision.kind === 'ignore') {
+      if (decision.kind === 'ignore' && !decision.muted) {
         await this.deps.onUnaskedMessage?.({ botRef, bot, message: msg, text, topicId, bound })
       }
       return IGNORE

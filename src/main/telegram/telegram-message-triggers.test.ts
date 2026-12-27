@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AutomationEventTrigger, AutomationRunEvent } from '#shared/automation-event-triggers'
 import { BotSchema } from '#shared/bot-types'
 import type { EventStartGate } from '../automations/automation-trigger-runs'
+import type { ExternalConversationSeam } from '../external-conversations/external-conversation-seam'
 import type { LocalMessageTriggers } from '../local-connectors/message-triggers'
 import { FakeTelegramServer } from './__tests__/fake-telegram-server'
 import type { TelegramMessage } from './telegram-api-types'
@@ -29,7 +30,12 @@ afterEach(async () => {
   }
 })
 
-async function setUp(rule: Partial<Rule> = {}, options: { ownerThere?: boolean } = {}) {
+async function setUp(
+  rule: Partial<Rule> = {},
+  options: { ownerThere?: boolean; starts?: boolean } = {}
+) {
+  const linked = new Set<string>()
+  const sent: string[] = []
   const dir = await mkdtemp(join(tmpdir(), 'orca-tg-triggers-'))
   const fake = new FakeTelegramServer()
   await fake.start()
@@ -74,7 +80,19 @@ async function setUp(rule: Partial<Rule> = {}, options: { ownerThere?: boolean }
   const host = new TelegramHostService({
     userDataPath: dir,
     getBots: () => [bot],
-    seam: () => null,
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a mention or reply goes no further than send.
+    seam: () =>
+      ({
+        watch: () => () => {},
+        receipts: { known: () => false },
+        linkedChat: ({ externalId }: { externalId: string }) =>
+          linked.has(externalId) ? { sessionId: 's-1', worktreeId: 'ws-scout' } : null,
+        start: async () => ({ initial: { outcome: 'accepted' } }),
+        send: async (_host: unknown, { externalId }: { externalId: string }) => {
+          sent.push(externalId)
+          return { outcome: 'accepted' }
+        }
+      }) as unknown as ExternalConversationSeam,
     host: () => ({}),
     credentialStore: new TelegramCredentialStore(join(dir, 'bots.enc')),
     stateStore: new TelegramStateStore(join(dir, 'state.json')),
@@ -87,6 +105,9 @@ async function setUp(rule: Partial<Rule> = {}, options: { ownerThere?: boolean }
         ran.push(event)
         // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: this gate reads neither.
         gate?.created({} as Parameters<EventStartGate['created']>[0])
+        if (options.starts !== false && event.conversation) {
+          linked.add(event.conversation.externalId)
+        }
       }
     }
   })
@@ -128,7 +149,7 @@ async function setUp(rule: Partial<Rule> = {}, options: { ownerThere?: boolean }
     )
     return ran
   }
-  return { bot, host, say, settled }
+  return { bot, host, say, settled, sent }
 }
 
 describe('Telegram messages that start automations', () => {
@@ -170,6 +191,19 @@ describe('Telegram messages that start automations', () => {
     say('hello', { chat: { id: LIN.id, type: 'private' } })
     say('', { text: undefined })
     expect(await settled()).toEqual([])
+  })
+
+  it.each([
+    ['reaches its chat', true],
+    ['asks nobody once the run fails to start', false]
+  ])('a reply without a mention %s', async (_, starts) => {
+    const { say, settled, sent } = await setUp({}, { starts })
+    const id = say('login is broken')
+    const chat = { id: GROUP, type: 'supergroup' as const }
+    const parent = { message_id: id, date: 1, chat, from: LIN, text: 'login is broken' }
+    say('and the logs?', { from: ADA, reply_to_message: parent })
+    expect(await settled()).toHaveLength(1)
+    expect(sent).toEqual(starts ? [`telegram:800101:${GROUP}:chain:${id}`] : [])
   })
 
   it('starts none where its owner is not in the group', async () => {

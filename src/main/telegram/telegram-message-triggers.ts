@@ -107,6 +107,8 @@ export async function startTelegramMessageRuns(
       threadRefs: [threadRef],
       isReply: topicId !== undefined || Boolean(reply),
       authorId: String(from.id),
+      authorRef: String(from.id),
+      peopleRefs: '',
       key: `${chat.id}:${messageId}`,
       threadRef,
       messageRef: formatTelegramMessageRef(botId, chat.id, messageId, topicId),
@@ -122,7 +124,10 @@ export async function startTelegramMessageRuns(
         ...(chat.title ? { place: chat.title } : {})
       }),
       threadHasChat: () => deps.hasChat(externalId),
-      openThread: () => void deps.stateStore.bindThread(botId, thread).catch(() => undefined)
+      openThread: () =>
+        void deps.stateStore
+          .bindThread(botId, bound ? thread : { ...thread, openedByRun: true })
+          .catch(() => undefined)
     }
   )
 }

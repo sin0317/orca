@@ -94,6 +94,7 @@ export class TelegramHostService {
       getBot: findBot,
       claimOwner: (id, from, text) => this.claimOwner(id, from, text),
       onUnaskedMessage: (heard) => this.startMessageRuns(heard),
+      hasChat: (externalId) => this.hasChat(externalId),
       now: deps.now
     })
     this.poller = new TelegramPollerManager({
@@ -195,13 +196,14 @@ export class TelegramHostService {
     })
   }
 
+  private hasChat = (externalId: string): boolean =>
+    Boolean(this.deps.seam()?.linkedChat({ source: 'telegram', externalId }))
+
   private async startMessageRuns(heard: TelegramUnaskedMessage): Promise<void> {
     const client = this.clients.get(heard.botRef.telegramBotId)
-    const { messageTriggers: triggers, seam, now = Date.now } = this.deps
+    const { messageTriggers: triggers, now = Date.now } = this.deps
     if (client && triggers) {
-      const hasChat = (externalId: string) =>
-        Boolean(seam()?.linkedChat({ source: 'telegram', externalId }))
-      const { stateStore } = this
+      const { stateStore, hasChat } = this
       await startTelegramMessageRuns({ triggers, client, stateStore, hasChat, now }, heard)
     }
   }
