@@ -77,25 +77,25 @@ async function setUp(
       on: [{ id: 'on-1', source: 'telegram', event: 'message', ...rule }]
     }
   ]
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a mention or reply goes no further than start or send.
+  const seam = {
+    watch: () => () => {},
+    receipts: { known: () => false },
+    linkedChat: ({ externalId }: { externalId: string }) =>
+      linked.has(externalId) ? { sessionId: 's-1', worktreeId: 'ws-scout' } : null,
+    start: async (_host: unknown, { externalId }: { externalId: string }) => {
+      sent.push(externalId)
+      return { initial: { outcome: 'accepted' } }
+    },
+    send: async (_host: unknown, { externalId }: { externalId: string }) => {
+      sent.push(externalId)
+      return { outcome: 'accepted' }
+    }
+  } as unknown as ExternalConversationSeam
   const host = new TelegramHostService({
     userDataPath: dir,
     getBots: () => [bot],
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a mention or reply goes no further than send.
-    seam: () =>
-      ({
-        watch: () => () => {},
-        receipts: { known: () => false },
-        linkedChat: ({ externalId }: { externalId: string }) =>
-          linked.has(externalId) ? { sessionId: 's-1', worktreeId: 'ws-scout' } : null,
-        start: async (_host: unknown, { externalId }: { externalId: string }) => {
-          sent.push(externalId)
-          return { initial: { outcome: 'accepted' } }
-        },
-        send: async (_host: unknown, { externalId }: { externalId: string }) => {
-          sent.push(externalId)
-          return { outcome: 'accepted' }
-        }
-      }) as unknown as ExternalConversationSeam,
+    seam: () => seam,
     host: () => ({}),
     credentialStore: new TelegramCredentialStore(join(dir, 'bots.enc')),
     stateStore: new TelegramStateStore(join(dir, 'state.json')),

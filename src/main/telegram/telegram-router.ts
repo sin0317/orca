@@ -203,15 +203,7 @@ export class TelegramRouter {
         : undefined
     const isTopic = topicId !== undefined
     const reply = getRealReply(msg)
-    const tracked =
-      isTopic && topicId !== undefined
-        ? this.deps.stateStore.findThreadByTopic(botId, msg.chat.id, topicId)
-        : reply
-          ? this.deps.stateStore.findThreadByReply(botId, msg.chat.id, reply.message_id)
-          : null
-    // A run that failed to start leaves its thread to people.
-    const bound =
-      tracked?.openedByRun && !this.deps.hasChat?.(tracked.conversationId) ? null : tracked
+    const bound = this.openThreadOf(botId, msg.chat.id, topicId, reply?.message_id)
     // A paused bot keeps nothing, so no paused message reaches a later request's context.
     if (!bot.paused) {
       this.deps.recentContext.pushMessage(botId, topicId, msg, author, bound?.rootMessageId)
@@ -290,6 +282,18 @@ export class TelegramRouter {
       isNewThread: !bound,
       context: [...recent, ...quoted]
     }
+  }
+
+  /** The thread a group message continues; a run that failed to start leaves its thread to people. */
+  private openThreadOf(botId: string, chatId: number, topicId?: number, replyId?: number) {
+    const { stateStore, hasChat } = this.deps
+    const thread =
+      topicId !== undefined
+        ? stateStore.findThreadByTopic(botId, chatId, topicId)
+        : replyId !== undefined
+          ? stateStore.findThreadByReply(botId, chatId, replyId)
+          : null
+    return thread?.openedByRun && !hasChat?.(thread.conversationId) ? null : thread
   }
 
   /** Until someone claims it, the bot answers no one; only its pair code in a DM is read. */
