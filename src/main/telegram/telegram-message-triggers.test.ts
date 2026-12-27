@@ -87,7 +87,10 @@ async function setUp(
         receipts: { known: () => false },
         linkedChat: ({ externalId }: { externalId: string }) =>
           linked.has(externalId) ? { sessionId: 's-1', worktreeId: 'ws-scout' } : null,
-        start: async () => ({ initial: { outcome: 'accepted' } }),
+        start: async (_host: unknown, { externalId }: { externalId: string }) => {
+          sent.push(externalId)
+          return { initial: { outcome: 'accepted' } }
+        },
         send: async (_host: unknown, { externalId }: { externalId: string }) => {
           sent.push(externalId)
           return { outcome: 'accepted' }
