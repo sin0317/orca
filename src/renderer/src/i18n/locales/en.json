@@ -25306,6 +25306,9 @@
           "other": "Event",
           "lark": {
             "message": "Message"
+          },
+          "telegram": {
+            "message": "Message"
           }
         },
         "afterThirtyDays": "After 30 days",
@@ -25329,7 +25332,8 @@
         "updatedAutomation": "Updated automation",
         "waiting": "Waiting",
         "waitsFor": "Waits for",
-        "lark": "Feishu / Lark"
+        "lark": "Feishu / Lark",
+        "telegram": "Telegram"
       },
       "slackMirror": {
         "ownDm": "Also posts to your DM with {{bot}}",
@@ -31098,7 +31102,11 @@
         "larkGroup_one": "a Feishu / Lark group",
         "larkGroup_other": "{{count}} Feishu / Lark groups",
         "larkApp_one": "a Feishu / Lark app",
-        "larkApp_other": "{{count}} Feishu / Lark apps"
+        "larkApp_other": "{{count}} Feishu / Lark apps",
+        "telegramGroup_one": "a Telegram group",
+        "telegramBot_one": "a Telegram bot",
+        "telegramGroup_other": "{{count}} Telegram groups",
+        "telegramBot_other": "{{count}} Telegram bots"
       },
       "newDraft": "Set up an automation that runs when ",
       "addDraft": "Change the automation “{{name}}” so it also runs when ",
@@ -31106,7 +31114,8 @@
       "nextRun": "Runs on events",
       "except": "except {{people}}",
       "project": "in project {{projects}}",
-      "larkThreadUnnamed": "in a thread in a Feishu / Lark group"
+      "larkThreadUnnamed": "in a thread in a Feishu / Lark group",
+      "telegramThreadUnnamed": "in a thread in a Telegram group"
     },
     "wontFire": "Won’t run: needs the {{connectors}} connector",
     "eventsWontFire": "Runs on its schedule only: needs the {{connectors}} connector",
@@ -32396,7 +32405,8 @@
         "webhookCall": "When its webhook is called",
         "gmailNewEmail": "On a new email",
         "calendarStartingSoon": "Before a meeting starts",
-        "larkMessage": "On a Feishu / Lark message"
+        "larkMessage": "On a Feishu / Lark message",
+        "telegramMessage": "On a Telegram message"
       },
       "google": {
         "minutesBefore": "{{count}} min before",

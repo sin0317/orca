@@ -54,6 +54,7 @@ export const EVENT_WORDS: EventWords = {
     issue_moved: 'a Linear issue moves to another status'
   },
   lark: { message: 'a person posts a new message in a Feishu / Lark group the bot is in' },
+  telegram: { message: 'a person posts a new message in a Telegram group the bot is in' },
   webhook: { call: "the automation's webhook URL is called" },
   gmail: { new_email: 'a new email arrives' },
   calendar: { starting_soon: 'an event on your calendar starts soon' }
@@ -67,7 +68,9 @@ export const SOURCE_NOTES: Partial<Record<AutomationEventSource, string>> = {
     "Only repos where the Orca GitHub app is installed. Your own pushes, comments, reviews and labels start nothing (the bot works as you), except CI results, a pull request's merge, close or conflicts, deployments, security alerts and finished workflow runs, and a pull request you open when from= names me, your agents' workers' included. A comment that @-mentions the bot asks it directly instead, when a person posts it themselves; a comment posted through another GitHub App (an AI assistant's GitHub connector, say) asks nothing and starts nothing, even when it shows as yours. ci_passed, ci_finished and pr_conflicted follow one pull request, so they need subject=. ci_passed and ci_finished never fire on a repo with no CI checks. A conflict from a direct push to the base branch is noticed at the next merge or CI run on it.",
   linear:
     'Only workspaces where the Orca Linear app is installed. Your own changes and comments start nothing (the bot can work as you); a comment that @-mentions Orca asks the bot directly instead.',
-  lark: "lark.message counts only top-level posts, unless subject= names a thread: then each reply in that thread counts too. Only people's messages count, never a bot's, and only in groups both you and the bot are in. A message that @-mentions the bot, a DM to it, or a reply in a thread it follows from someone who can ask it, asks the bot directly; that needs no automation. The Feishu / Lark app needs the im:message.group_msg permission, and this computer must be on. Each matching message is a run, so narrow a busy group with contains= or from=."
+  lark: "lark.message counts only top-level posts, unless subject= names a thread: then each reply in that thread counts too. Only people's messages count, never a bot's, and only in groups both you and the bot are in. A message that @-mentions the bot, a DM to it, or a reply in a thread it follows from someone who can ask it, asks the bot directly; that needs no automation. The Feishu / Lark app needs the im:message.group_msg permission, and this computer must be on. Each matching message is a run, so narrow a busy group with contains= or from=.",
+  telegram:
+    "telegram.message counts only new messages in a group (or its General topic), not replies or messages in other topics, unless subject= names a message or topic: then each reply to that message, or each message in that topic, counts too. Only people's messages count, never a bot's, a channel's or an anonymous admin's, and only in groups both you and the bot are in. A message that @-mentions the bot or answers it, or a DM to it, asks the bot directly; that needs no automation. This computer must be on. Each matching message is a run, so narrow a busy group with contains= or from=."
 }
 
 /** How a bot waits on a GitHub Actions run it started, where its Orca Cloud sends workflow_finished. */
@@ -78,12 +81,14 @@ export const PLACE_WORDS: Record<ConnectorEventSource, string> = {
   github: 'repos: owner/name, a link or a ref',
   linear:
     'Linear teams or whole workspaces: a team key (ENG), a team or workspace name, or a ref from `orca bot connectors`',
-  lark: 'Feishu / Lark groups: a group name, or a ref from `orca lark find`'
+  lark: 'Feishu / Lark groups: a group name, or a ref from `orca lark find`',
+  telegram: 'Telegram groups: the name of a group the bot has seen a message in, or its ref'
 }
 
 export const SUBJECT_WORDS: Record<ConnectorEventSource, string> = {
   slack: 'one thread: a pasted message link or a ref',
   github: 'one issue or pull request: owner/name#482, a link or a ref',
   linear: 'one issue: ENG-123, a link or a ref',
-  lark: 'one thread: a ref from `orca lark read`'
+  lark: 'one thread: a ref from `orca lark read`',
+  telegram: "one message or topic: a message's ref"
 }

@@ -27,6 +27,7 @@ import {
   claimTelegramUpdate,
   releaseTelegramUpdate
 } from './telegram-message-claims'
+import type { TelegramUnaskedMessage } from './telegram-message-triggers'
 import { quotedTelegramContext } from './telegram-quoted-message'
 import type { TelegramRecentContext } from './telegram-recent-context'
 import type { TelegramStateStore } from './telegram-state-store'
@@ -49,6 +50,7 @@ export class TelegramRouter {
       claimOwner?: (telegramBotId: string, from: TelegramUser, text: string) => Promise<boolean>
       onChatMigrated?: (oldId: string, newId: string) => void
       now?: () => number
+      onUnaskedMessage?: (heard: TelegramUnaskedMessage) => Promise<void>
     }
   ) {
     this.admission = new LocalConnectorAdmission('telegram', { now: deps.now })
@@ -238,6 +240,9 @@ export class TelegramRouter {
     if (decision.kind !== 'admit') {
       if (decision.kind === 'ignore' && decision.muted && bound?.kind === 'chain') {
         await this.deps.stateStore.addMessageToThread(botId, bound.conversationId, g.itemIds, now)
+      }
+      if (decision.kind === 'ignore') {
+        await this.deps.onUnaskedMessage?.({ botRef, bot, message: msg, text, topicId, bound })
       }
       return IGNORE
     }

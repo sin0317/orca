@@ -40,6 +40,11 @@ function unnamedPlaces(source: Rule['source'], count: number): string {
         '{{count}} Feishu / Lark groups',
         { count, defaultValue_one: 'a Feishu / Lark group' }
       )
+    case 'telegram':
+      return translate('automations.botEvents.unnamed.telegramGroup', '{{count}} Telegram groups', {
+        count,
+        defaultValue_one: 'a Telegram group'
+      })
   }
 }
 
@@ -67,6 +72,11 @@ function unnamedWorkspaces(source: Rule['source'], count: number): string {
       return translate('automations.botEvents.unnamed.larkApp', '{{count}} Feishu / Lark apps', {
         count,
         defaultValue_one: 'a Feishu / Lark app'
+      })
+    case 'telegram':
+      return translate('automations.botEvents.unnamed.telegramBot', '{{count}} Telegram bots', {
+        count,
+        defaultValue_one: 'a Telegram bot'
       })
   }
 }
@@ -171,6 +181,13 @@ export function subjectPhrase(rule: Rule): string | null {
           channel: name
         })
       : translate('automations.botEvents.larkThreadUnnamed', 'in a thread in a Feishu / Lark group')
+  }
+  if (rule.source === 'telegram') {
+    return name
+      ? translate('automations.botEvents.slackThread', 'in a thread in {{channel}}', {
+          channel: name
+        })
+      : translate('automations.botEvents.telegramThreadUnnamed', 'in a thread in a Telegram group')
   }
   return translate('automations.botEvents.subject', 'on {{subject}}', {
     subject:

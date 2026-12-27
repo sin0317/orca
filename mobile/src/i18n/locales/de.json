@@ -9182,6 +9182,9 @@
       "anyFallback": "Bei einem Ereignis",
       "lark": {
         "message": "Bei einer Feishu / Lark-Nachricht"
+      },
+      "telegram": {
+        "message": "Bei einer Telegram-Nachricht"
       }
     },
     "chatStartFailed": "Chat konnte nicht gestartet werden",
